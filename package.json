@@ -129,7 +129,7 @@
   "resolutions": {
     "@babel/core": "^7.29.6",
     "@react-native-community/cli": "^18.0.1",
-    "fast-xml-parser": "^5.7.2",
+    "fast-xml-parser": "5.12.0",
     "@types/babel__traverse": "7.20.0",
     "path-scurry": "1.10.0",
     "**/glob/minipass": "6.0.2",
