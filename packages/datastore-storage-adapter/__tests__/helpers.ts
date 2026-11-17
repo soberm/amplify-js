@@ -1,10 +1,31 @@
-import Database from 'better-sqlite3';
 import {
 	ModelInit,
 	MutableModel,
 	Schema,
 	InternalSchema,
 } from '@aws-amplify/datastore';
+
+/**
+ * Minimal typings for Node's built-in SQLite driver (`node:sqlite`), which
+ * is used here instead of a native add-on so these tests do not depend on a
+ * prebuilt binary being available for the host platform. It is loaded with
+ * `require` because the `@types/node` version used by this repo predates the
+ * `node:sqlite` module.
+ */
+type SQLiteParam = string | number | bigint | Buffer | null;
+
+interface SQLiteStatement {
+	all(...params: SQLiteParam[]): unknown[];
+	run(...params: SQLiteParam[]): unknown;
+}
+
+interface SQLiteConnection {
+	prepare(statement: string): SQLiteStatement;
+}
+
+const { DatabaseSync } = require('node:sqlite') as {
+	DatabaseSync: new (path: string) => SQLiteConnection;
+};
 
 export declare class Model {
 	public readonly id: string;
@@ -918,11 +939,11 @@ export function internalTestSchema(): InternalSchema {
  * It's intended to be fast, using an in-memory database.
  */
 export class InnerSQLiteDatabase {
-	private innerDB;
+	private innerDB: SQLiteConnection;
 	public sqlog;
 
 	constructor() {
-		this.innerDB = new Database(':memory:');
+		this.innerDB = new DatabaseSync(':memory:');
 		this.sqlog = [];
 	}
 
@@ -932,7 +953,7 @@ export class InnerSQLiteDatabase {
 		callback: ((...args) => Promise<any>) | undefined = undefined,
 		logger = undefined,
 	) {
-		// better-sqlite3 only accepts numbers, strings, bigints, buffers, and null
+		// node:sqlite only accepts numbers, strings, bigints, buffers, and null
 		const sanitizedParams = params.map(p => {
 			if (p === undefined) return null;
 			if (typeof p === 'boolean') return p ? 1 : 0;
